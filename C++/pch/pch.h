@@ -1,5 +1,5 @@
 #pragma once
 
-// 包含要预编译的头文件
+// 闇�瑕侀缂栬瘧鐨勫ご鏂囦欢
 #include <iostream>
 #include <string>
