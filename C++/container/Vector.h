@@ -1,9 +1,86 @@
 #pragma once
 
+// VectorIterator
+template<typename Vector>
+class VectorIterator
+{
+public:
+	using ValueType = typename Vector::ValueType;
+	using PointerType = ValueType*;
+	using ReferenceType = ValueType&;
+
+public:
+	VectorIterator(PointerType ptr)
+		: m_Ptr(ptr)
+	{
+	};
+
+	// 前置++
+	VectorIterator& operator++()
+	{
+		m_Ptr++;
+		return *this;
+	}
+
+	// 后置++ （带int参数）
+	VectorIterator operator++(int)
+	{
+		VectorIterator iterator = *this;
+		++(*this);
+		return iterator;
+	}
+
+	// 前置--
+	VectorIterator& operator--()
+	{
+		m_Ptr--;
+		return *this;
+	}
+
+	// 后置-- （带int参数）
+	VectorIterator operator--(int)
+	{
+		VectorIterator iterator = *this;
+		--(*this);
+		return iterator;
+	}
+
+	ReferenceType operator[](int index)
+	{
+		return m_Ptr[index];
+	}
+
+	PointerType operator->()
+	{
+		return m_Ptr;
+	}
+
+	ReferenceType operator*()
+	{
+		return *m_Ptr;
+	}
+
+	bool operator==(const VectorIterator& other) const
+	{
+		return m_Ptr == other.m_Ptr;
+	}
+
+	bool operator!=(const VectorIterator& other) const
+	{
+		return !(*this == other);
+	}
+
+private:
+	PointerType m_Ptr; // Vector中的元素数组指针
+};
+
 // 规定传入类型int，其他可能报错
 template<typename T>
 class Vector
 {
+public:
+	using ValueType = T;
+	using Iterator = VectorIterator<Vector<T>>;
 public:
 	Vector()
 	{
@@ -42,7 +119,7 @@ public:
 	{
 		if (m_Size >= m_Capacity)
 			ReAlloc(m_Capacity + m_Capacity / 2);
-		
+
 		// 利用placement new , 避免move
 		new (&m_Data[m_Size]) T(std::forward<Args>(args)...);// std::forward 完美转发
 		return m_Data[m_Size++];
@@ -82,7 +159,17 @@ public:
 		return m_Data[index];
 	};
 
-	size_t Size() const { return m_Size; };
+	size_t Size() const { return m_Size; }
+
+	Iterator begin()
+	{
+		return Iterator(m_Data);
+	}
+
+	Iterator end()
+	{
+		return Iterator(m_Data + m_Size);
+	}
 private:
 	void ReAlloc(size_t newCapacity)
 	{
@@ -97,7 +184,7 @@ private:
 			m_Size = newCapacity;
 
 		for (size_t i = 0; i < m_Size; i++)
-			newBlock[i] = std::move(m_Data[i]);
+			new (&newBlock[i]) T(std::move(m_Data[i]));
 
 		for (size_t i = 0; i < m_Size; i++)
 			m_Data[i].~T();
